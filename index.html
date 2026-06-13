@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>定期試験カレンダー 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7fb;
+    --ink:#2b2d42;
+    --muted:#8a8fa6;
+    --line:#e6e8f0;
+    --card:#ffffff;
+    /* pastel fills */
+    --c0:#cfe3ff; --c1:#ffd6e7; --c2:#d4f0d2; --c3:#ffe3c4; --c4:#e4d8ff; --c5:#c9efee;
+    /* darker text/accents per school */
+    --d0:#2f6fd6; --d1:#d44a86; --d2:#3a9d54; --d3:#d9842a; --d4:#7b5bd6; --d5:#1f9b94;
+    /* gold = 中３受験日 */
+    --gold:#fbe6a0; --gold-dk:#a8801a; --gold-deep:#8a6810;
+    /* おやすみ = ペールレッド */
+    --rest:#fdeaea; --rest-mid:#f9d2d2; --rest-dk:#c75c66;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans JP",system-ui,sans-serif;
+    background:
+      radial-gradient(900px 460px at 8% -6%, rgba(207,227,255,.55), transparent 60%),
+      radial-gradient(800px 460px at 95% -4%, rgba(255,214,231,.45), transparent 58%),
+      radial-gradient(900px 520px at 50% 112%, rgba(228,216,255,.5), transparent 60%),
+      var(--bg);
+    color:var(--ink);min-height:100vh;padding:clamp(14px,3vw,38px);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  header{margin-bottom:20px}
+  .eyebrow{font-weight:700;letter-spacing:.34em;font-size:11px;color:var(--muted);
+    text-transform:uppercase;margin-bottom:8px;padding-left:2px}
+  h1{font-weight:900;font-size:clamp(25px,5vw,42px);line-height:1.05;letter-spacing:.01em}
+  h1 .sub{display:block;font-weight:700;font-size:clamp(12px,2.3vw,16px);
+    letter-spacing:.1em;margin-top:8px;color:var(--muted)}
+
+  /* ---------- school selector ---------- */
+  .legend{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0 16px;align-items:center}
+  .legend .lead{font-size:12px;font-weight:700;color:var(--muted);
+    letter-spacing:.06em;margin-right:2px}
+  .chip{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;
+    border:1.5px solid var(--line);border-radius:999px;padding:7px 14px 7px 11px;
+    font-size:13px;font-weight:700;color:var(--muted);background:var(--card);
+    transition:.16s transform,.16s opacity,.16s box-shadow,.16s background,.16s color}
+  .chip .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+  .chip:hover{transform:translateY(-1px)}
+  /* 未選択でも学校カラーの縁取り＋ドット */
+  .chip:not(.all):not(.on){border-color:var(--dk);color:var(--ink)}
+  .chip:not(.all):not(.on) .dot{background:var(--dk)}
+  .chip.on{color:var(--dk);background:var(--clr);border-color:transparent;
+    box-shadow:0 4px 12px -4px var(--dk)}
+  .chip.on .dot{background:var(--dk)}
+  .chip.all{font-weight:900}
+  .chip.all.on{color:#fff;background:linear-gradient(120deg,#7b9eff,#b08bff 60%,#ff8fc0);
+    box-shadow:0 4px 14px -5px rgba(123,91,214,.7)}
+  .chip.all.on .dot{background:#fff}
+
+  /* ---------- month bar ---------- */
+  .monthbar{display:flex;flex-wrap:wrap;gap:7px;padding:10px;border:1px solid var(--line);
+    border-radius:18px;background:var(--card);margin-bottom:22px;
+    box-shadow:0 6px 22px -16px rgba(43,45,66,.4)}
+  .mbtn{flex:1 1 auto;min-width:60px;cursor:pointer;border:1px solid var(--line);
+    background:#fbfcfe;color:var(--muted);border-radius:11px;padding:10px 6px 8px;
+    font-weight:700;font-size:15px;text-align:center;line-height:1.05;
+    transition:.15s all;position:relative}
+  .mbtn .yr{display:block;font-weight:500;font-size:9px;letter-spacing:.1em;
+    opacity:.7;margin-top:3px}
+  .mbtn .cnt{position:absolute;top:5px;right:7px;font-size:9px;font-weight:900;
+    color:var(--ink);opacity:.45}
+  .mbtn:hover{color:var(--ink);border-color:#c7cbe0;background:#eef1fb}
+  .mbtn.active{color:#fff;border-color:transparent;
+    background:linear-gradient(120deg,#7b9eff,#b08bff 60%,#ff8fc0);
+    box-shadow:0 6px 18px -8px rgba(123,91,214,.7)}
+  .mbtn.active .yr,.mbtn.active .cnt{color:#fff;opacity:.9}
+  .mbtn.empty{opacity:.55}
+
+  /* ---------- calendar ---------- */
+  .calhead{display:flex;align-items:baseline;justify-content:space-between;
+    margin-bottom:12px;padding:0 4px}
+  .calhead .m{font-weight:900;font-size:clamp(22px,4vw,32px);letter-spacing:.02em}
+  .calhead .m em{font-style:normal;color:var(--muted);font-size:.5em;font-weight:700;margin-left:10px}
+  .calhead .nav{display:flex;gap:8px}
+  .calhead .nav button{cursor:pointer;width:38px;height:38px;border-radius:11px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:17px;
+    transition:.15s all}
+  .calhead .nav button:hover{border-color:#c7cbe0;background:#eef1fb}
+
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .dow{font-weight:700;font-size:11px;letter-spacing:.08em;text-align:center;
+    padding:6px 0;color:var(--muted)}
+  .dow.sun{color:#e06a82}.dow.sat{color:#4d8fd6}
+  .cell{min-height:92px;border:1px solid var(--line);border-radius:12px;background:var(--card);
+    padding:7px 7px 6px;position:relative;display:flex;flex-direction:column;gap:4px;
+    transition:.15s all;overflow:hidden}
+  .cell.pad{background:transparent;border-color:transparent}
+  .cell.has{cursor:pointer}
+  .cell.has:hover{border-color:#c0c5e0;box-shadow:0 6px 16px -10px rgba(43,45,66,.5)}
+  .cell .d{font-weight:700;font-size:13px;color:var(--muted);align-self:flex-start}
+  .cell.today .d{color:#fff;background:linear-gradient(120deg,#7b9eff,#ff8fc0);
+    border-radius:7px;padding:1px 7px;box-shadow:0 3px 8px -3px rgba(123,91,214,.6)}
+  .cell .d.sun{color:#e06a82}.cell .d.sat{color:#4d8fd6}
+  .pill{font-size:10.5px;font-weight:700;line-height:1.25;border-radius:6px;padding:3px 7px;
+    color:var(--dk);background:var(--clr);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cell .more{font-size:9.5px;color:var(--muted);font-weight:700;padding-left:2px}
+  /* gold exam pill */
+  .pill.exam{color:var(--gold-deep);font-weight:900;letter-spacing:.02em;
+    background:linear-gradient(120deg,#fdefbe,#f6d877);
+    border:1px solid #e9c860;box-shadow:0 2px 8px -4px rgba(168,128,26,.7)}
+  /* おやすみ */
+  .cell.holiday{background:var(--rest);border-color:var(--rest-mid)}
+  .cell.holiday.today{background:var(--rest)}
+  .pill.rest{color:var(--rest-dk);font-weight:900;letter-spacing:.04em;
+    background:var(--rest-mid);border:1px dashed var(--rest-dk)}
+  .cell .resttag{margin-top:auto;font-size:9.5px;font-weight:700;color:var(--rest-dk);
+    opacity:.7;letter-spacing:.1em}
+
+  /* ---------- day detail ---------- */
+  .detail{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);
+    overflow:hidden;display:none;box-shadow:0 8px 24px -18px rgba(43,45,66,.5)}
+  .detail.show{display:block;animation:fade .22s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .detail h3{font-weight:900;font-size:15px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .drow{display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid #f1f2f7}
+  .drow:last-child{border-bottom:none}
+  .drow .bar{width:5px;align-self:stretch;border-radius:4px;background:var(--clr)}
+  .drow .sc{font-weight:900;font-size:14px;color:var(--dk);min-width:96px}
+  .drow .nm{font-weight:700;font-size:14px;flex:1}
+  .drow .gr{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);
+    border-radius:999px;padding:3px 10px}
+
+  /* ---------- countdown ---------- */
+  .count{margin-top:26px;border-radius:24px;padding:clamp(22px,4vw,40px);
+    border:1px solid var(--line);position:relative;overflow:hidden;background:var(--card);
+    box-shadow:0 18px 50px -28px rgba(43,45,66,.5)}
+  .count::before{content:"";position:absolute;inset:0;
+    background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 14%,transparent),transparent 55%);
+    pointer-events:none}
+  .count .lbl{font-size:clamp(13px,2.4vw,17px);font-weight:700;color:var(--muted);
+    letter-spacing:.04em;margin-bottom:8px;position:relative}
+  .count .who{font-size:clamp(20px,4.4vw,36px);font-weight:900;line-height:1.3;
+    margin-bottom:4px;position:relative}
+  .count .who .line{font-size:clamp(17px,3.4vw,28px);line-height:1.36;margin-bottom:1px}
+  .count .who .scn{color:var(--accent)}
+  .count .who .tn{color:var(--ink)}
+  .count .when{font-size:clamp(12px,2.2vw,15px);color:var(--muted);font-weight:700;
+    margin-bottom:16px;letter-spacing:.02em;position:relative}
+  .count .big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;position:relative}
+  .count .big .ato{font-size:clamp(20px,3.2vw,26px);font-weight:900;color:var(--ink)}
+  .count .big .num{font-weight:900;font-size:clamp(64px,15vw,140px);line-height:.82;
+    color:var(--accent);letter-spacing:-.02em}
+  .count .big .day{font-weight:900;font-size:clamp(26px,5vw,44px);color:var(--ink)}
+  .count .none{font-size:clamp(18px,3.2vw,24px);font-weight:900;color:var(--ink);position:relative}
+  .count .today-flag{color:var(--accent)}
+
+  /* gold exam countdown */
+  .examcount{margin-top:18px;border-radius:24px;padding:clamp(22px,4vw,40px);position:relative;
+    overflow:hidden;border:1.5px solid #ecc94b;
+    background:linear-gradient(135deg,#fffae8,#fdeebb 55%,#f7dc8a);
+    box-shadow:0 18px 50px -26px rgba(168,128,26,.7)}
+  .examcount::before{content:"";position:absolute;right:-40px;top:-40px;width:220px;height:220px;
+    border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.7),transparent 70%);
+    pointer-events:none}
+  .examcount .lbl{font-size:clamp(13px,2.4vw,17px);font-weight:900;color:var(--gold-dk);
+    letter-spacing:.06em;margin-bottom:6px;position:relative}
+  .examcount .who{font-size:clamp(19px,4vw,32px);font-weight:900;line-height:1.3;
+    color:var(--gold-deep);margin-bottom:2px;position:relative}
+  .examcount .when{font-size:clamp(12px,2.2vw,15px);color:var(--gold-dk);font-weight:700;
+    margin-bottom:14px;position:relative}
+  .examcount .big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;position:relative}
+  .examcount .big .ato{font-size:clamp(20px,3.2vw,26px);font-weight:900;color:var(--gold-deep)}
+  .examcount .big .num{font-weight:900;font-size:clamp(66px,15vw,144px);line-height:.8;
+    letter-spacing:-.02em;color:var(--gold-deep);
+    text-shadow:0 2px 14px rgba(168,128,26,.35)}
+  .examcount .big .day{font-weight:900;font-size:clamp(26px,5vw,44px);color:var(--gold-deep)}
+  .examcount .ticker{display:flex;gap:clamp(8px,1.6vw,14px);margin-top:16px;
+    flex-wrap:wrap;position:relative}
+  .examcount .unit{background:rgba(255,255,255,.55);border:1px solid #ecc94b;
+    border-radius:14px;padding:clamp(8px,1.4vw,12px) clamp(12px,2.4vw,22px);
+    text-align:center;min-width:clamp(64px,12vw,92px)}
+  .examcount .unit .n{display:block;font-weight:900;letter-spacing:-.01em;
+    font-size:clamp(26px,5.4vw,46px);line-height:1;color:var(--gold-deep);
+    font-variant-numeric:tabular-nums}
+  .examcount .unit .u{display:block;font-size:clamp(10px,1.8vw,12px);font-weight:700;
+    color:var(--gold-dk);margin-top:5px;letter-spacing:.08em}
+  .examcount .today-flag{font-size:clamp(20px,3.4vw,28px);font-weight:900;color:var(--gold-deep)}
+
+  footer{text-align:center;color:var(--muted);font-size:11px;margin-top:28px;
+    letter-spacing:.16em;font-weight:700;opacity:.7}
+
+  /* ---------- annual schedule toggles ---------- */
+  .yearwrap{margin-top:30px;border-top:1px solid var(--line);padding-top:20px}
+  .yearwrap .yh{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.08em;
+    margin-bottom:4px}
+  .yearwrap .ynote{font-size:11.5px;color:var(--muted);margin-bottom:14px;line-height:1.5}
+  .linkgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:9px}
+  a.schoollink{display:flex;align-items:center;gap:10px;text-decoration:none;
+    border:1px solid var(--line);border-radius:12px;padding:13px 15px;
+    background:color-mix(in srgb,var(--clr) 26%,var(--card));color:var(--dk);
+    font-weight:900;font-size:14px;transition:.15s transform,.15s box-shadow}
+  a.schoollink:hover{transform:translateY(-1px);box-shadow:0 6px 16px -8px var(--dk)}
+  a.schoollink .dot{width:10px;height:10px;border-radius:50%;background:var(--dk);flex:none}
+  a.schoollink .nm{flex:1}
+  a.schoollink .go{font-size:11px;font-weight:700;opacity:.8}
+
+  @media (prefers-reduced-motion:reduce){.detail.show{animation:none}}
+  @media (max-width:620px){
+    .cell{min-height:64px}
+    .mbtn{min-width:0;font-size:13px;padding:8px 2px 6px}
+    .drow .sc{min-width:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Exam Calendar &middot; FY2026</div>
+    <h1>定期試験カレンダー</h1>
+  </header>
+
+  <div class="legend" id="legend"></div>
+  <div class="monthbar" id="monthbar"></div>
+
+  <div class="calhead">
+    <div class="m" id="calTitle">—</div>
+    <div class="nav">
+      <button id="prev" aria-label="前の月">‹</button>
+      <button id="next" aria-label="次の月">›</button>
+    </div>
+  </div>
+
+  <div class="grid" id="dows"></div>
+  <div class="grid" id="grid" style="margin-top:6px"></div>
+
+  <div class="detail" id="detail"></div>
+  <div class="count" id="count"></div>
+  <div class="examcount" id="examcount"></div>
+
+  <div class="yearwrap" id="yearwrap"></div>
+
+  <footer>最難関高校受験塾</footer>
+</div>
+
+<script>
+const RAW = [["牛久一中", "2026-04-22", "全国学力・学習状況調査", "3年", "全国学力調査"], ["牛久一中", "2026-04-23", "全国学力・学習状況調査", "3年", "全国学力調査"], ["牛久一中", "2026-05-01", "全国学力・学習状況調査（英語「話すこと」）", "3年", "全国学力調査"], ["牛久一中", "2026-06-02", "第1回定期テスト", "全学年", "定期テスト"], ["牛久一中", "2026-06-25", "全学年実力テスト", "全学年", "実力テスト"], ["牛久一中", "2026-09-03", "第2回定期テスト", "全学年", "定期テスト"], ["牛久一中", "2026-09-24", "3年実力テスト", "3年", "実力テスト"], ["牛久一中", "2026-10-20", "3年実力テスト", "3年", "実力テスト"], ["牛久一中", "2026-11-26", "第3回定期テスト", "全学年", "定期テスト"], ["牛久一中", "2026-12-08", "全学年実力テスト", "全学年", "実力テスト"], ["牛久一中", "2027-01-08", "3年実力テスト", "3年", "実力テスト"], ["牛久一中", "2027-01-14", "県学力診断テスト（2科）", "全学年", "学力診断テスト"], ["牛久一中", "2027-01-15", "県学力診断テスト（3科）", "全学年", "学力診断テスト"], ["牛久一中", "2027-02-03", "第4回定期テスト", "全学年", "定期テスト"], ["牛久三中", "2026-04-21", "全国学力・学習状況調査", "3年", "全国学力調査"], ["牛久三中", "2026-04-23", "全国学力・学習状況調査", "3年", "全国学力調査"], ["牛久三中", "2026-04-28", "全国学力・学習状況調査（英語「話すこと」）", "3年", "全国学力調査"], ["牛久三中", "2026-06-18", "1学期中間テスト", "全学年", "定期テスト"], ["牛久三中", "2026-07-06", "実力テスト", "3年", "実力テスト"], ["牛久三中", "2026-09-10", "1学期期末テスト", "全学年", "定期テスト"], ["牛久三中", "2026-09-17", "3年実力テスト", "3年", "実力テスト"], ["牛久三中", "2026-10-14", "1・2年実力テスト", "1・2年", "実力テスト"], ["牛久三中", "2026-10-29", "3年実力テスト", "3年", "実力テスト"], ["牛久三中", "2026-11-26", "3年学年末テスト", "3年", "定期テスト"], ["牛久三中", "2026-11-26", "1・2年中間テスト", "1・2年", "定期テスト"], ["牛久三中", "2026-12-10", "3年実力テスト", "3年", "実力テスト"], ["牛久三中", "2027-01-14", "学力診断テスト（国・理）", "全学年", "学力診断テスト"], ["牛久三中", "2027-01-15", "学力診断テスト（英・数・社）", "全学年", "学力診断テスト"], ["牛久三中", "2027-01-28", "3年実力テスト", "3年", "実力テスト"], ["牛久三中", "2027-02-05", "1・2年学年末テスト", "1・2年", "定期テスト"], ["牛久三中", "2027-02-26", "県立高校学力検査", "3年", "県立入試"], ["牛久南中", "2026-04-23", "全国学力・学習状況調査", "3年", "全国学力調査"], ["牛久南中", "2026-04-28", "全国学力・学習状況調査（英語「話すこと」）", "3年", "全国学力調査"], ["牛久南中", "2026-05-29", "3年到達度テスト①", "3年", "到達度テスト"], ["牛久南中", "2026-07-09", "3年到達度テスト②", "3年", "到達度テスト"], ["牛久南中", "2026-07-09", "1・2年到達度テスト①", "1・2年", "到達度テスト"], ["牛久南中", "2026-09-03", "第1回校内テスト", "全学年", "校内テスト"], ["牛久南中", "2026-09-24", "3年到達度テスト③", "3年", "到達度テスト"], ["牛久南中", "2026-10-15", "3年到達度テスト④", "3年", "到達度テスト"], ["牛久南中", "2026-10-30", "3年到達度テスト⑤", "3年", "到達度テスト"], ["牛久南中", "2026-12-10", "3年校内テスト", "3年", "校内テスト"], ["牛久南中", "2026-12-10", "1・2年到達度テスト②", "1・2年", "到達度テスト"], ["牛久南中", "2027-01-14", "1・2年学力診断テスト", "1・2年", "学力診断テスト"], ["牛久南中", "2027-01-15", "1・2年学力診断テスト", "1・2年", "学力診断テスト"], ["牛久南中", "2027-01-29", "3年到達度テスト⑥", "3年", "到達度テスト"], ["牛久南中", "2027-02-09", "1・2年校内テスト", "1・2年", "校内テスト"], ["牛久南中", "2027-02-26", "1・2年到達度テスト③", "1・2年", "到達度テスト"], ["牛久南中", "2027-02-26", "県立高校一般入試（学力検査）", "3年", "県立入試"], ["下根中", "2026-04-20", "全国学力・学習状況調査", "3年", "全国学力調査"], ["下根中", "2026-04-23", "全国学力・学習状況調査", "3年", "全国学力調査"], ["下根中", "2026-05-01", "全国学力・学習状況調査（英語「話すこと」）", "3年", "全国学力調査"], ["下根中", "2026-05-08", "3年実力テスト①", "3年", "実力テスト"], ["下根中", "2026-06-18", "第1回校内テスト", "全学年", "校内テスト"], ["下根中", "2026-07-07", "3年実力テスト②", "3年", "実力テスト"], ["下根中", "2026-09-10", "全学年実力テスト（③相当）", "全学年", "実力テスト"], ["下根中", "2026-10-27", "第2回校内テスト", "全学年", "校内テスト"], ["下根中", "2026-11-04", "3年実力テスト④", "3年", "実力テスト"], ["下根中", "2026-12-04", "全学年実力テスト（⑤相当）", "全学年", "実力テスト"], ["下根中", "2027-01-12", "3年実力テスト⑥", "3年", "実力テスト"], ["下根中", "2027-01-14", "学力診断テスト", "全学年", "学力診断テスト"], ["下根中", "2027-01-15", "学力診断テスト", "全学年", "学力診断テスト"], ["下根中", "2027-02-01", "3年実力テスト⑦", "3年", "実力テスト"], ["下根中", "2027-02-01", "1・2年校内テスト③", "1・2年", "校内テスト"], ["下根中", "2027-02-25", "県立高校学力検査", "3年", "県立入試"], ["ひたち野うしく中", "2026-04-22", "全国学力・学習状況調査（CBT英語・質問紙）", "3年", "全国学力調査"], ["ひたち野うしく中", "2026-04-23", "全国学力・学習状況調査（国・数）", "3年", "全国学力調査"], ["ひたち野うしく中", "2026-05-07", "全国学力・学習状況調査（英語「話すこと」）", "3年", "全国学力調査"], ["ひたち野うしく中", "2026-05-08", "実力テスト", "3年", "実力テスト"], ["ひたち野うしく中", "2026-06-03", "定期テスト①", "全学年", "定期テスト"], ["ひたち野うしく中", "2026-07-06", "実力テスト", "全学年", "実力テスト"], ["ひたち野うしく中", "2026-07-07", "技能教科テスト", "全学年", "技能教科テスト"], ["ひたち野うしく中", "2026-09-02", "定期テスト②", "全学年", "定期テスト"], ["ひたち野うしく中", "2026-09-09", "実力テスト", "3年", "実力テスト"], ["ひたち野うしく中", "2026-10-15", "実力テスト", "全学年", "実力テスト"], ["ひたち野うしく中", "2026-11-30", "定期テスト③", "全学年", "定期テスト"], ["ひたち野うしく中", "2026-12-03", "実力テスト", "3年", "実力テスト"], ["ひたち野うしく中", "2026-12-10", "技能教科テスト", "3年", "技能教科テスト"], ["ひたち野うしく中", "2027-01-08", "実力テスト", "3年", "実力テスト"], ["ひたち野うしく中", "2027-01-14", "学力診断テスト", "全学年", "学力診断テスト"], ["ひたち野うしく中", "2027-01-15", "学力診断テスト", "全学年", "学力診断テスト"], ["ひたち野うしく中", "2027-01-21", "技能教科テスト", "1・2年", "技能教科テスト"], ["ひたち野うしく中", "2027-02-01", "定期テスト④", "全学年", "定期テスト"], ["ひたち野うしく中", "2027-02-26", "実力テスト", "1・2年", "実力テスト"], ["ひたち野うしく中", "2027-02-26", "県立高校入試（学力検査）", "3年", "県立入試"], ["長山中", "2026-04-22", "全国学力・学習状況調査", "3年", "全国学力調査"], ["長山中", "2026-04-23", "全国学力・学習状況調査", "3年", "全国学力調査"], ["長山中", "2026-04-28", "全国学力・学習状況調査（英語「話すこと」）", "3年", "全国学力調査"], ["長山中", "2026-06-03", "前期中間テスト", "全学年", "定期テスト"], ["長山中", "2026-09-09", "前期期末テスト", "全学年", "定期テスト"], ["長山中", "2026-12-09", "後期中間テスト", "全学年", "定期テスト"], ["長山中", "2027-01-14", "学力診断テスト", "全学年", "学力診断テスト"], ["長山中", "2027-01-15", "学力診断テスト", "全学年", "学力診断テスト"], ["長山中", "2027-02-16", "後期期末テスト", "全学年", "定期テスト"]];
+const SCHOOLS = ["牛久一中","牛久三中","牛久南中","下根中","ひたち野うしく中","長山中"];
+const SHORT   = {"牛久一中":"一中","牛久三中":"三中","牛久南中":"南中","下根中":"下根中","ひたち野うしく中":"ひたち野","長山中":"長山中"};
+const FILL={}, DARK={};
+SCHOOLS.forEach((s,i)=>{FILL[s]="var(--c"+i+")";DARK[s]="var(--d"+i+")";});
+
+const EVENTS = RAW.map(r=>({school:r[0],date:r[1],name:r[2],grade:r[3],type:r[4]}))
+  .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+
+// 県立入試 = 中３受験日。2/25 に一本化（※公式発表前・前年度実績ベースの予想日程）
+const EXAM_DATE = "2027-02-25";
+const REGULAR = EVENTS.filter(e=>e.type!=="県立入試");
+
+// 牛久市立中 共通の長期休業
+const HOLIDAYS = [
+  {name:"夏休み", start:"2026-07-21", end:"2026-08-31"},
+  {name:"冬休み", start:"2026-12-25", end:"2027-01-07"},
+  {name:"春休み", start:"2027-03-25", end:"2027-03-31"},
+];
+function holidayFor(ds){return HOLIDAYS.find(h=>ds>=h.start&&ds<=h.end)||null;}
+
+// 学校セレクタ："ALL" または学校名（1校ごと表示）
+let selected = "ALL";
+function isShown(s){return selected==="ALL"||selected===s;}
+
+const MONTHS=[];
+for(let i=0;i<12;i++){const m=4+i;const y=m<=12?2026:2027;const mm=m<=12?m:m-12;MONTHS.push({y,m:mm});}
+let cur=0;
+
+const WDAYS=["日","月","火","水","木","金","土"];
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+const TODAY=new Date(); TODAY.setHours(0,0,0,0);
+const TODAY_S=ymd(TODAY);
+(function(){const idx=MONTHS.findIndex(x=>x.y===TODAY.getFullYear()&&x.m===TODAY.getMonth()+1);if(idx>=0)cur=idx;})();
+
+function evForDate(ds){return REGULAR.filter(e=>e.date===ds&&isShown(e.school));}
+function monthCount(y,m){const p=y+"-"+String(m).padStart(2,"0");
+  let n=REGULAR.filter(e=>e.date.startsWith(p)&&isShown(e.school)).length;
+  if(EXAM_DATE.startsWith(p))n+=1; return n;}
+
+function buildLegend(){
+  const el=document.getElementById("legend");el.innerHTML="";
+  el.insertAdjacentHTML("beforeend",'<span class="lead">学校で絞り込み：</span>');
+  const all=document.createElement("div");
+  all.className="chip all"+(selected==="ALL"?" on":"");
+  all.innerHTML='<span class="dot"></span>全校';
+  all.onclick=()=>{selected="ALL";closeDetail();render();};
+  el.appendChild(all);
+  SCHOOLS.forEach(s=>{
+    const c=document.createElement("div");
+    c.className="chip"+(selected===s?" on":"");
+    c.style.setProperty("--clr",FILL[s]);c.style.setProperty("--dk",DARK[s]);
+    c.innerHTML='<span class="dot"></span>'+s;
+    c.onclick=()=>{selected=(selected===s?"ALL":s);closeDetail();render();};
+    el.appendChild(c);
+  });
+}
+function buildMonthBar(){
+  const el=document.getElementById("monthbar");el.innerHTML="";
+  MONTHS.forEach((mo,i)=>{
+    const cnt=monthCount(mo.y,mo.m);
+    const b=document.createElement("div");
+    b.className="mbtn"+(i===cur?" active":"")+(cnt===0?" empty":"");
+    b.innerHTML=mo.m+'月'+(cnt?'<span class="cnt">'+cnt+'</span>':'')+'<span class="yr">'+mo.y+'</span>';
+    b.onclick=()=>{cur=i;closeDetail();render();};
+    el.appendChild(b);
+  });
+}
+function buildDows(){
+  const el=document.getElementById("dows");el.innerHTML="";
+  WDAYS.forEach((w,i)=>{const d=document.createElement("div");
+    d.className="dow"+(i===0?" sun":i===6?" sat":"");d.textContent=w;el.appendChild(d);});
+}
+function buildGrid(){
+  const {y,m}=MONTHS[cur];
+  const tag = selected==="ALL" ? "全校" : selected;
+  document.getElementById("calTitle").innerHTML=y+"年"+m+"月 <em>"+tag+"・"+monthCount(y,m)+"件</em>";
+  const grid=document.getElementById("grid");grid.innerHTML="";
+  const first=new Date(y,m-1,1);const lead=first.getDay();
+  const dim=new Date(y,m,0).getDate();
+  for(let i=0;i<lead;i++){const c=document.createElement("div");c.className="cell pad";grid.appendChild(c);}
+  for(let d=1;d<=dim;d++){
+    const ds=y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+    const evs=evForDate(ds);
+    const isExam=(ds===EXAM_DATE);
+    const hol=holidayFor(ds);
+    const wd=new Date(y,m-1,d).getDay();
+    const c=document.createElement("div");
+    c.className="cell"+((evs.length||isExam)?" has":"")+(hol?" holiday":"")+(ds===TODAY_S?" today":"");
+    let html='<span class="d'+(wd===0?" sun":wd===6?" sat":"")+'">'+d+'</span>';
+    if(isExam)html+='<div class="pill exam" title="中３受験日（県立高校入試・学力検査）">★ 中３受験日</div>';
+    const showN=Math.min(evs.length,isExam?2:3);
+    for(let i=0;i<showN;i++){
+      const e=evs[i];
+      html+='<div class="pill" style="--clr:'+FILL[e.school]+';--dk:'+DARK[e.school]+'" title="'+e.school+' ／ '+e.name+' ／ '+e.grade+'">'+SHORT[e.school]+'：'+shorten(e.name)+'</div>';
+    }
+    if(evs.length>showN)html+='<div class="more">+ '+(evs.length-showN)+' 件</div>';
+    if(hol){
+      if(ds===hol.start||d===1)html+='<div class="pill rest">'+hol.name+'</div>';
+      else if(!evs.length&&!isExam)html+='<div class="resttag">おやすみ</div>';
+    }
+    c.innerHTML=html;
+    if(evs.length||isExam)c.onclick=()=>openDetail(ds,evs,wd,d,m,y,isExam);
+    grid.appendChild(c);
+  }
+}
+function shorten(n){return n.length>7?n.slice(0,7)+"…":n;}
+function openDetail(ds,evs,wd,d,m,y,isExam){
+  const el=document.getElementById("detail");
+  let h='<h3>'+y+'年'+m+'月'+d+'日（'+WDAYS[wd]+'）の試験</h3>';
+  if(isExam){
+    h+='<div class="drow" style="--clr:var(--gold);--dk:var(--gold-dk)">'+
+       '<div class="bar"></div><div class="sc">★ 中３受験日</div>'+
+       '<div class="nm">県立高校入試（学力検査）</div><div class="gr">3年</div></div>';
+  }
+  evs.forEach(e=>{
+    h+='<div class="drow" style="--clr:'+FILL[e.school]+';--dk:'+DARK[e.school]+'">'+
+       '<div class="bar"></div><div class="sc">'+e.school+'</div>'+
+       '<div class="nm">'+e.name+'</div><div class="gr">'+e.grade+'</div></div>';
+  });
+  el.innerHTML=h;el.classList.add("show");
+  el.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function closeDetail(){document.getElementById("detail").classList.remove("show");}
+function buildCount(){
+  const el=document.getElementById("count");
+  const upcoming=REGULAR.filter(e=>e.date>=TODAY_S&&isShown(e.school));
+  if(!upcoming.length){
+    el.style.setProperty("--accent","var(--d4)");
+    el.innerHTML='<div class="lbl">直近の試験</div><div class="none">表示中の学校に今後の予定はありません！</div>';
+    return;
+  }
+  const nextDate=upcoming[0].date;
+  const sameDay=upcoming.filter(e=>e.date===nextDate);
+  const main=sameDay[0];
+  el.style.setProperty("--accent",DARK[main.school]);
+  const [Y,M,D]=nextDate.split("-").map(Number);
+  const nd=new Date(Y,M-1,D);nd.setHours(0,0,0,0);
+  const days=Math.round((nd-TODAY)/86400000);
+  const dt=new Date(Y,M-1,D);
+  const whenStr=Y+"年"+M+"月"+D+"日（"+WDAYS[dt.getDay()]+"）";
+  let whoHtml=sameDay.map(e=>
+    '<div class="line"><span class="scn" style="color:'+DARK[e.school]+'">'+e.school+'</span>の'+
+    '<span class="tn">【'+e.name+'】（'+e.grade+'）</span></div>'
+  ).join('');
+  let bigHtml;
+  if(days===0){
+    bigHtml='<div class="big"><span class="ato today-flag">本日です！</span></div>';
+  }else{
+    bigHtml='<div class="big"><span class="ato">あと</span><span class="num">'+days+'</span><span class="day">日！</span></div>';
+  }
+  el.innerHTML='<div class="lbl">▼ 直近の試験</div><div class="who">'+whoHtml+'</div>'+
+    '<div class="when">'+whenStr+'</div>'+bigHtml;
+}
+// 受験本番：2027年2月25日 9:20 開始想定（※公式発表前の予想日程・時刻はここで変更可）
+const EXAM_TARGET = new Date(2027,1,25,9,20,0);
+function buildExamCount(){
+  const el=document.getElementById("examcount");
+  const w=["日","月","火","水","木","金","土"][EXAM_TARGET.getDay()];
+  el.innerHTML='<div class="lbl">★ 中３受験日（県立高校入試）まで</div>'+
+    '<div class="who">茨城県立高校 学力検査</div>'+
+    '<div class="when">2027年2月25日（'+w+'）9:20 開始予定　<span style="font-weight:700;opacity:.85">※公式発表前・予想日程</span></div>'+
+    '<div id="exBody"></div>';
+}
+function tickExam(){
+  const body=document.getElementById("exBody"); if(!body)return;
+  const now=new Date();
+  let diff=Math.floor((EXAM_TARGET-now)/1000);
+  if(diff<=0){
+    body.innerHTML='<div class="big"><span class="today-flag">いよいよ本番です！全力を出し切れ！</span></div>';
+    return;
+  }
+  const d=Math.floor(diff/86400);
+  const h=Math.floor(diff%86400/3600);
+  const m=Math.floor(diff%3600/60);
+  const s=diff%60;
+  const p2=n=>String(n).padStart(2,"0");
+  body.innerHTML='<div class="big"><span class="ato">あと</span>'+
+    '<span class="num">'+d+'</span><span class="day">日</span></div>'+
+    '<div class="ticker">'+
+      '<div class="unit"><span class="n">'+p2(h)+'</span><span class="u">時間</span></div>'+
+      '<div class="unit"><span class="n">'+p2(m)+'</span><span class="u">分</span></div>'+
+      '<div class="unit"><span class="n">'+p2(s)+'</span><span class="u">秒</span></div>'+
+    '</div>';
+}
+function render(){buildLegend();buildMonthBar();buildGrid();buildCount();}
+
+// 各校HP（年間カレンダー・お知らせはこちら）
+const SCHOOL_URL={
+"牛久一中":"https://www.ushiku.ed.jp/jhs/ushiku1/",
+"牛久三中":"https://www.ushiku.ed.jp/page/page000263.html",
+"牛久南中":"https://www.ushiku.ed.jp/jhs/minami/",
+"下根中":"https://www.ushiku.ed.jp/page/page000264.html",
+"ひたち野うしく中":"https://www.ushiku.ed.jp/page/page004631.html",
+"長山中":"https://www.city.ryugasaki.ibaraki.jp/nagayamachu/",
+};
+function buildYearToggles(){
+  const el=document.getElementById("yearwrap");
+  let h='<div class="yh">中学校HP（年間カレンダー・お知らせ）</div>'+
+    '<div class="ynote">各校のホームページへ移動します。最新の行事予定・お知らせは各校サイトでご確認ください。</div>'+
+    '<div class="linkgrid">';
+  SCHOOLS.forEach(s=>{
+    h+='<a class="schoollink" href="'+SCHOOL_URL[s]+'" target="_blank" rel="noopener" '+
+       'style="--clr:'+FILL[s]+';--dk:'+DARK[s]+'">'+
+       '<span class="dot"></span><span class="nm">'+s+'</span><span class="go">開く ↗</span></a>';
+  });
+  h+='</div>';
+  el.innerHTML=h;
+}
+buildDows();
+document.getElementById("prev").onclick=()=>{if(cur>0){cur--;closeDetail();render();}};
+document.getElementById("next").onclick=()=>{if(cur<MONTHS.length-1){cur++;closeDetail();render();}};
+render();
+buildExamCount();
+tickExam();
+setInterval(tickExam,1000);
+buildYearToggles();
+</script>
+</body>
+</html>
